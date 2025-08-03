@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: black;
+    }
+
+    #render, video {
+      position: absolute;
+      transition: all 0.5s ease-in-out;
+      pointer-events: all;
+      border: none; /* ✅ 不再有红框绿框 */
+    }
+
+    /* #render {
+      border-color: red;
+    } */
+
+    #myVideo {
+      /* border-color: limegreen; */
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="render"></div>
+  <!-- <video id="myVideo" autoplay muted loop playsinline>
+    <source src="file:///android_asset/test1.mp4" type="video/mp4">
+    你的浏览器不支持 HTML5 视频播放。
+  </video> -->
+
+  <div id="myVideo"></div>
+
+
+  <!-- <script src="three.min.js"></script>
+  <script src="OrbitControls.js"></script>
+  <script src="render.js"></script>
+  <script src="ws_pointcloud.js"></script>  -->
+
+  <script src="swapview.js"></script>
+
+  <!-- broadway -->
+  <!-- <script src="Decoder.js"></script>
+  <script src="YUVCanvas.js"></script>
+  <script src="Player.js"></script>
+  <script src="realtimeVideo.js"></script> -->
+
+  <!-- http-live-player.js -->
+  <script src="http-live-player.js"></script>
+  <script src="h264video.js"></script>
+
+</body>
+</html>

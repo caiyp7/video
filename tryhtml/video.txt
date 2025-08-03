@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>🎥 Broadway WebSocket 实时播放</title>
+  <style>
+    body { font-family: sans-serif; background: #f5f5f5; text-align: center; }
+    #videoCanvas { border: 1px solid #ccc; margin-top: 10px; }
+    #status { margin-top: 10px; font-size: 16px; color: #333; }
+  </style>
+</head>
+<body>
+  <h2>🖥️ H.264 实时视频流播放器</h2>
+  <canvas id="videoCanvas" width="640" height="480"></canvas>
+  <div id="status">状态：等待连接...</div>
+
+  <script src="Decoder.js"></script>
+  <script src="YUVCanvas.js"></script>
+  <script src="Player.js"></script>
+
+  <script>
+    const oldCanvas = document.getElementById("videoCanvas");
+    const statusDiv = document.getElementById("status");
+
+    const player = new Player({
+      useWorker: true,
+      workerFile: "Decoder.js",
+      webgl: "auto"
+    });
+
+    console.log("🚀 Player 初始化完成");
+
+    // 🔁 替换页面中原本的 canvas
+    oldCanvas.replaceWith(player.canvas);
+
+    // ✅ 自动适配 WebSocket 地址
+    const wsHost = window.location.hostname;
+    const ws = new WebSocket("ws://" + wsHost + ":9000");
+    ws.binaryType = "arraybuffer";
+
+    let frameCount = 0;
+    let startTime = Date.now();
+
+    ws.onopen = () => {
+      console.log("✅ WebSocket 连接已建立");
+      statusDiv.textContent = "✅ 状态：已连接到服务器 ws://" + wsHost + ":9000";
+    };
+
+    ws.onerror = (err) => {
+      console.error("❌ WebSocket 出错:", err);
+      statusDiv.textContent = "❌ 状态：WebSocket 连接出错";
+    };
+
+    ws.onclose = () => {
+      console.warn("⚠️ WebSocket 连接已关闭");
+      statusDiv.textContent = "⚠️ 状态：连接已关闭";
+    };
+
+    ws.onmessage = (event) => {
+      const data = new Uint8Array(event.data);
+      console.log("📦 收到数据包，大小:", data.length);
+      console.log("🧪 前32字节:", Array.from(data.slice(0, 32)).map(x => x.toString(16).padStart(2, '0')).join(' '));
+
+      parseNALUs(data);  // ✅ 正确方式
+      
+
+      try {
+        player.decode(data);
+      } catch (e) {
+        console.error("❌ 解码失败:", e);
+      }
+    };
+
+    // 寻找 NALU 开头: 00 00 00 01 或 00 00 01
+    function parseNALUs(data) {
+      const nalTypes = {
+        1: "Non-IDR Slice",
+        5: "IDR Slice (I-frame)",
+        6: "SEI",
+        7: "SPS",
+        8: "PPS",
+        9: "AUD"
+      };
+
+      let found = 0;
+      for (let i = 0; i < data.length - 4; i++) {
+        const isStartCode =
+          data[i] === 0x00 && data[i+1] === 0x00 &&
+          ((data[i+2] === 0x00 && data[i+3] === 0x01) || data[i+2] === 0x01);
+
+        const offset = (data[i+2] === 0x01) ? 3 : 4;
+
+        if (isStartCode) {
+          const nalHeaderIndex = i + offset;
+          const nalType = data[nalHeaderIndex] & 0x1F;
+          const typeName = nalTypes[nalType] || "Other";
+          const profile_idc = data[nalHeaderIndex + 1];
+
+          console.log(`🧬 NALU Type ${nalType} (${typeName}) at index ${nalHeaderIndex}`);
+
+          if (nalType === 7) {
+            const profileName = {
+              66: "Baseline",
+              77: "Main",
+              100: "High"
+            }[profile_idc] || "Unknown";
+
+            console.log(`📌 SPS ➤ Profile_IDC = ${profile_idc} (${profileName})`);
+            statusDiv.textContent = `💡 编码格式: ${profileName}`;
+          }
+
+          found++;
+        }
+      }
+
+      if (found === 0) {
+        console.warn("⚠️ 没有找到任何 NALU 起始码");
+      }
+    }
+
+
+  </script>
+</body>
+</html>
